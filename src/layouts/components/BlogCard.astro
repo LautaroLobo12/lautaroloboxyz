@@ -2,6 +2,7 @@
 import config from "@/config/config.json";
 import dateFormat from "@/lib/utils/dateFormat";
 import { humanize } from "@/lib/utils/textConverter";
+import { hasMailerLiteFormMarkup } from "@/lib/utils/mailerLite";
 import { FaRegUserCircle } from "react-icons/fa";
 import ImageMod from "./ImageMod.astro";
 
@@ -10,6 +11,7 @@ const {
 }: { blog_folder: string } = config.settings;
 const { data, related } = Astro.props;
 const { title, image, date, author } = data.data;
+const requiresFullReload = hasMailerLiteFormMarkup(data.body);
 
 let containerClass = "bg-body dark:bg-darkmode-body mx-auto";
 related ? containerClass += " max-w-[320px]" : containerClass += " max-w-[460px]";
@@ -19,6 +21,7 @@ related ? containerClass += " max-w-[320px]" : containerClass += " max-w-[460px]
 <div class={ containerClass } style={related ? "" : "width:fit-content;block-size:fit-content;"}>
   <a
     href={`/${blog_folder}/${data.id}`}
+    data-astro-reload={requiresFullReload ? "" : undefined}
   >
     <div style={related ? "" : "width:fit-content;block-size:fit-content;"}>
 

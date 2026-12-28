@@ -1,0 +1,182 @@
+---
+title: TITLE
+description: "DESCRIPTION"
+date: 2026-11-09T10:07:00-03:00
+tags: [TAGS]
+# image:
+author: Lautaro Lobo
+---
+
+import Schema from "src/content/schema.astro";
+import TableOfContents from "src/layouts/components/TableOfContents.astro";
+
+Hey there! A while back, I implemented a social login for an LCK Fan Pickems App I did in my spare time. Built on Astro, this quick walkthrough covers the full implementation of that, including Cloud Functions integration using the Firebase SDK.
+
+<TableOfContents
+  headings={[
+    "End-to-End Flow",
+    "Why Cloud Functions",
+    "Set up Firebase Console and Cloud Functions",
+    "Set up a Discord Application in the Discord Developer Portal"
+  ]}
+/>
+
+### End-to-End Flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser (Astro)
+    participant A as Astro App<br/>auth.ts
+    participant D as Discord OAuth
+    participant F as Cloud Function<br/>discordAuthRedirect
+    participant FA as Firebase Auth
+    participant DA as Discord API
+
+    B->>A: Click "Continue with Discord"
+    A->>D: window.location → /oauth2/authorize
+    D-->>B: Render consent screen
+    B->>D: User consents
+    D->>F: 302 redirect with ?code=<authz_code>
+    F->>DA: POST /oauth2/token (code → access_token)
+    DA-->>F: access_token
+    F->>DA: GET /users/@me
+    DA-->>F: Discord user profile
+    F->>FA: updateUser / createUser (uid = discord:<id>)
+    FA-->>F: ack
+    F->>FA: createCustomToken(uid)
+    FA-->>F: custom JWT (1h TTL)
+    F->>B: 302 redirect with #token=<customToken>
+    B->>B: signInWithCustomToken → /home
+```
+
+Think of the whole thing as tripartite: the browser triggers the login, Discord authorizes it (our third-party identity provider in this scenario), and Firebase Cloud Functions store the logged-in user information and send the minted token back to the frontend.
+
+### Why Cloud Functions
+
+I chose Cloud Functions over another service or a custom backend for a few different reasons.
+
+The most obvious one, I didn't want the overhead of setting up and maintaining a separate, custom backend service. 
+
+{/*  https://firebase.google.com/pricing */}
+Also, Cloud Functions are pay-per-invocation; with the amount of logins I get, it's basically free.
+
+{/* https://firebase.google.com/docs/auth/flutter/federated-auth#google */}
+Another main reason was that Firebase already offers a seamless Google social sign-in, which I was also interested in having. And since the user info could also be stored in Firestore, it just made sense to get everything into one platform; it's simpler to maintain.
+
+### Set up Firebase Console and Cloud Functions
+
+1. Log in to https://console.firebase.google.com/ and create a new project.
+2. In the left-side nav bar, under 'Security '', you'll find the Authentication settings. Click on 'Get started'. You need the authentication module enabled for later.
+3. Now initialize Cloud Functions from the root of your repository:
+
+```bash
+firebase init functions
+```
+
+This creates the `functions` folder with a `package.json` and an initial `index` file.
+
+4. *From inside the `functions` folder*, install axios. We'll need it to communicate with the Discord API.
+
+```bash
+npm install axios
+```
+
+5. Finally, install and authenticate the Firebase CLI.
+
+```bash
+npm install firebase-tools
+firebase login
+```
+
+And link the Firebase project with your local project:
+
+```bash
+firebase use --add <your-project-id>
+```
+
+You can find your project ID in the General Settings on the Firebase Console. It'll look something like `test1-6431c`.
+
+This last command must be run from the root of your repository. It writes the `.firebaserc` file, storing the project alias for subsequent `firebase deploy` commands.
+
+### Set up a Discord Application in the Discord Developer Portal
+
+1. Go to the Discord Developer Portal (https://discord.com/developers/applications)
+2. Create a new application, put a reasonable name, and accept the terms
+3. On the OAuth2 -> General section, reset the Client Secret, and store both with the Firebase CLI for the Cloud Functions to use:
+
+```bash
+firebase functions:secrets:set DISCORD_CLIENT_ID
+```
+
+```bash
+firebase functions:secrets:set DISCORD_CLIENT_SECRET
+```
+
+The CLI prompts for the value interactively, writes it to Secret Manager under the same project, and binds the secret to your function on the next deploy.
+
+With the Discord application created, the redirect URI registered, and the secrets stored we can start working on our Astro frontend.
+
+### Add the Sign-In Button with its Redirect to Discord 
+
+We need to have a script where all client-side authentication logic for the integration will live. 
+
+In this case, I created an `auth.ts` file in `src/scripts`, with a `loginWithDiscord` function that builds the authentication URL and redirects the browser to Discord's consent screen.
+
+```ts
+export const loginWithDiscord = async (): Promise<void> => {
+  // Public values — safe to inline into the browser bundle
+  const clientId = import.meta.env.PUBLIC_DISCORD_CLIENT_ID;
+  const region = import.meta.env.PUBLIC_FIREBASE_REGION || 'us-central1';
+  const projectId = import.meta.env.PUBLIC_FIREBASE_PROJECT_ID;
+
+  // Build and URL-encode the redirect URI pointing to the Cloud Function
+  const redirectUri = encodeURIComponent(
+    `https://${region}-${projectId}.cloudfunctions.net/discordAuthRedirect`
+  );
+
+  // Request only the scopes the integration actually needs
+  const scope = encodeURIComponent('identify email');
+
+  // Authorization-code flow: Discord returns ?code=... to the redirect URI
+  const discordAuthUrl = `https://discord.com/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}`;
+
+  // Navigate the browser to Discord's consent screen
+  window.location.href = discordAuthUrl;
+};
+```
+
+The authorize URL uses four query parameters required by Discord's OAuth 2.0 authorization-code flow; the Discord client ID that identifies the application, the redirect URI that will point to the Cloud Function, the response type (code), and the scopes that define what information we want from the user.
+
+### Create the Login Component
+
+Create a LoginForm.astro component and add a `<button>` element with an `id` attribute to which we'll attach the click handler.
+
+```astro
+<button id="discord-login-btn">
+  Continue with Discord
+</button>
+```
+
+Inside the Astro `<script>` block, import `loginWithDiscord` from the `auth.ts` file and attach it to the button's click event.
+
+```astro
+<script>
+  import { loginWithDiscord } from '../../scripts/auth.ts';
+
+  const discordLoginBtn = document.getElementById('discord-login-btn');
+  discordLoginBtn?.addEventListener('click', loginWithDiscord);
+</script>
+```
+
+<Schema
+  title={frontmatter.title}
+  url="https://lautarolobo.xyz/blog/astro-firebase-discord-login"
+  description={frontmatter.description}
+  alternativeTitle="ALTERNATIVE_TITLE"
+  genre="GENRE"
+  keywords="KEYWORDS"
+  wordcount="WORDCOUNT"
+  date={frontmatter.date}
+  dateModified={frontmatter.date}
+/>

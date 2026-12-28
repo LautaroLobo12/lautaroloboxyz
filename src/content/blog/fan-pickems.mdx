@@ -1,5 +1,6 @@
 ---
 title: "Building a Hybrid Esports Pick'em App with Astro and Firebase"
+description: "How I combined Astro's static site generation with Firebase's dynamic capabilities to build a performant LCK Fan Pick'ems application"
 date: 2026-02-02T06:50:00-03:00
 tags: ["Astro", "Firebase", "Software Architecture"]
 image: /images/fanpickems-cover.webp
@@ -125,7 +126,7 @@ This project serves as a demonstration that dynamic apps don't always need a com
 <Schema 
   title={frontmatter.title}
   url="https://lautarolobo.xyz/blog/fan-pickems"
-  description="How I combined Astro's static site generation with Firebase's dynamic capabilities to build a performant LCK Fan Pick'ems application"
+  description={frontmatter.description}
   alternativeTitle="Hybrid Architecture with Astro and Firebase"
   genre="Astro"
   keywords="astro,firebase,typescript,architecture,ssg,web architecture,spa,software architecture"

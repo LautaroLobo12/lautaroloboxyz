@@ -1,5 +1,6 @@
 ---
 title: "Why and How I Moved My Blog from Middleman SSG to Astro"
+description: "I'll show you how I created my blog with Astro, coming from Middleman, a SSG made with Ruby."
 date: 2024-12-29T15:20:00-03:00
 tags: [GitHub, Astro]
 image: /images/middleman-to-astro.webp
@@ -125,7 +126,7 @@ Have you tried Astro yet? Read you in the comments! 👇
 <Schema 
   title={frontmatter.title}
   url="https://lautarolobo.xyz/blog/why-and-how-i-moved-my-blog-from-middleman-ssg-to-astro-js"
-  description="I'll show you how I created my blog with Astro, coming from Middleman, a SSG made with Ruby."
+  description={frontmatter.description}
   alternativeTitle="The process of moving my blog from Middleman to Astro"
   genre="Astro"
   keywords="Astro,GitHub"

@@ -63,7 +63,7 @@ Here, `main.c` is your source file, and `-o main_executable` tells `gcc` to name
     *   **`-o <output_executable>`**: As mentioned before, this flag allows you to name the output executable file explicitly. If omitted, `gcc` will default to `a.exe` (or `a.out` on Linux/macOS).
 
 ### Putting It All Together
-    For a typical project involving different source files, like a [`peak_finder` algorithm](https://lautarolobo.xyz/blog/find-peak-of-array-c), combining these flags gives you a powerful compilation command:
+    For a typical project involving different source files, like a <a href="https://lautarolobo.xyz/blog/find-peak-of-array-c" data-astro-reload><code>peak_finder</code> algorithm</a>, combining these flags gives you a powerful compilation command:
     ```bash
     gcc -Wall -Werror -Wextra -std=c99 main.c array_helpers.c -o peak_finder
     ```

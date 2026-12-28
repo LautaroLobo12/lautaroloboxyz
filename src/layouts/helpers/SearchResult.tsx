@@ -1,4 +1,5 @@
 import { plainify, titleify } from "@/lib/utils/textConverter";
+import { hasMailerLiteFormMarkup } from "@/lib/utils/mailerLite";
 import React from "react";
 
 export interface ISearchItem {
@@ -153,6 +154,9 @@ const SearchResult = ({
                       <a
                         href={`/${item.slug}`}
                         className="search-result-item-title search-result-item-link"
+                        data-astro-reload={
+                          hasMailerLiteFormMarkup(item.content) ? "" : undefined
+                        }
                       >
                         {matchUnderline(item.frontmatter.title, searchString)}
                       </a>

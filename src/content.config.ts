@@ -7,7 +7,7 @@ const blogCollection = defineCollection({
   schema: z.object({
     title: z.string(),
     meta_title: z.string().optional(),
-    description: z.string().optional(),
+    description: z.string(),
     date: z.date().optional(),
     image: z.string().optional(),
     author: z.string().default("Lautaro Lobo"),

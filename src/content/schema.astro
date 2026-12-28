@@ -8,7 +8,8 @@ const {
     wordcount,
     date,
     dateModified,
-    description
+    description,
+    author,
 } = Astro.props;
 
 const listOfKeywords: string[] = keywords.split(",");
@@ -38,14 +39,14 @@ const schema: string = JSON.stringify(
    "@type": "ImageObject",
    "author": {
     "@type": "Person",
-    "name": "Lautaro Jordan Lobo Ravarotto",
+    "name": author,
    },
    "url": "https://lautarolobo.xyz/images/100px-3211424c.jpg"
    }
   },
  "author": {
   "@type": "Person",
-  "name": "Lautaro Jordan Lobo Ravarotto",
+  "name": author,
   "url": "https://lautarolobo.xyz",
   "email": "contact@lautarolobo.xyz",
   "birthDate": "2000-04-12",
@@ -71,7 +72,7 @@ const schema: string = JSON.stringify(
    },
  "creator": {
   "@type": "Person",
-  "name": "Lautaro Jordan Lobo Ravarotto",
+  "name": author,
   "url": "https://lautarolobo.xyz",
   "email": "contact@lautarolobo.xyz",
   "birthDate": "2000-04-12",
